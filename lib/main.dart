@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'shop_list_page.dart';
+import 'category_products_page.dart';
+
+
+
+
 
 
 void main() {
@@ -18,12 +24,14 @@ class VyomaApp extends StatelessWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFF6F7FB),
       ),
-      home: const HomePage(),
+      home: const SplashScreen(),
+
     );
   }
 }
 
-List<String> cart = [];
+List<Map<String, dynamic>> cart = [];
+
 
 // ================== HOME PAGE ==================
 
@@ -156,14 +164,77 @@ class CartPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("My Cart")),
-      body: cart.isEmpty
-          ? const Center(child: Text("Your cart is empty"))
-          : ListView.builder(
-              itemCount: cart.length,
-              itemBuilder: (context, index) {
-                return ListTile(title: Text(cart[index]));
-              },
+     body: cart.isEmpty
+    ? const Center(child: Text("Your cart is empty"))
+    : ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: cart.length,
+        itemBuilder: (context, index) {
+          final item = cart[index];
+
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black12,
+                  blurRadius: 8,
+                  offset: Offset(0, 4),
+                ),
+              ],
             ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.horizontal(
+                      left: Radius.circular(16)),
+                  child: Image.asset(
+                    item["image"],
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item["name"],
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          "₹ ${item["price"]}",
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete, color: Colors.red),
+                  onPressed: () {
+                    cart.removeAt(index);
+                    (context as Element).markNeedsBuild();
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+
     );
   }
 }
@@ -420,8 +491,23 @@ class TopBrandsSection extends StatelessWidget {
               itemBuilder: (context, index) {
                 final brand = brands[index];
 
-                return Column(
-                  children: [
+               return GestureDetector(
+  onTap: () {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ShopListPage(
+          shopType: brand["name"]!,
+        ),
+      ),
+    
+    );
+  
+  },
+              
+  child: Column(
+
+                 children: [
                     Container(
                       width: 150,
                       height: 150,
@@ -453,6 +539,7 @@ class TopBrandsSection extends StatelessWidget {
                       ),
                     ),
                   ],
+  ),
                 );
               },
             ),
@@ -943,15 +1030,24 @@ class _ProductCard extends StatelessWidget {
             child: SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                child: const Text("Add to Cart"),
-              ),
+               onPressed: () {
+    cart.add(product);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("${product["name"]} added to cart"),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  },
+  style: ElevatedButton.styleFrom(
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+    ),
+    padding: const EdgeInsets.symmetric(vertical: 14),
+  ),
+  child: const Text("Add to Cart"),
+),
             ),
           ),
         ],
@@ -1090,4 +1186,81 @@ class VyomaFooter extends StatelessWidget {
     );
   }
 }
+// ================== SPLASH SCREEN ==================
+
+class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+
+    _scale = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOutBack,
+    );
+
+    _controller.forward();
+
+    Future.delayed(const Duration(seconds: 2), () {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomePage()),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Center(
+        child: ScaleTransition(
+          scale: _scale,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: const [
+              Icon(
+                Icons.storefront,
+                color: Colors.white,
+                size: 90,
+              ),
+              SizedBox(height: 16),
+              Text(
+                "VYOMA",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
