@@ -27,7 +27,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       drawer: const SideMenu(),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: const Color.fromARGB(255, 217, 204, 204),
         elevation: 0,
         title: const Text("Vyoma", style: TextStyle(color: Colors.black)),
         actions: [
@@ -69,24 +69,64 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (i) {
-          setState(() => _currentIndex = i);
-          if (i == 3) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ProfilePage()),
-            );
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
-          BottomNavigationBarItem(icon: Icon(Icons.search), label: "Search"),
-          BottomNavigationBarItem(icon: Icon(Icons.store), label: "Products"),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
-        ],
+     bottomNavigationBar: Container(
+  decoration: const BoxDecoration(
+    color: Colors.black,
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black26,
+        blurRadius: 10,
+        offset: Offset(0, -2),
       ),
+    ],
+  ),
+  child: BottomNavigationBar(
+    currentIndex: _currentIndex,
+    type: BottomNavigationBarType.fixed,
+    backgroundColor: Colors.black,
+    selectedItemColor: Colors.white,
+    unselectedItemColor: Colors.white70,
+    showSelectedLabels: true,
+    showUnselectedLabels: true,
+    onTap: (index) {
+      setState(() => _currentIndex = index);
+
+      if (index == 3) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ProfilePage()),
+        );
+      }
+    },
+    items: [
+      _animatedItem(
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home,
+        label: "Home",
+        index: 0,
+      ),
+      _animatedItem(
+        icon: Icons.search,
+        activeIcon: Icons.search,
+        label: "Search",
+        index: 1,
+      ),
+      _animatedItem(
+        icon: Icons.storefront_outlined,
+        activeIcon: Icons.storefront,
+        label: "Products",
+        index: 2,
+      ),
+      _animatedItem(
+        icon: Icons.person_outline,
+        activeIcon: Icons.person,
+        label: "Profile",
+        index: 3,
+      ),
+    ],
+  ),
+),
+
     );
   }
 }
