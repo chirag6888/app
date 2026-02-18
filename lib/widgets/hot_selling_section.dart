@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/cart_data.dart';
+import '../data/wishlist_data.dart';
+import '../pages/product_detail_page.dart';
 
 class HotSellingSection extends StatefulWidget {
   const HotSellingSection({super.key});
@@ -11,16 +13,36 @@ class HotSellingSection extends StatefulWidget {
 class _HotSellingSectionState extends State<HotSellingSection>
     with SingleTickerProviderStateMixin {
   final List<Map<String, dynamic>> products = [
-    {"name": "Trending Product 1", "price": 499, "image": "assets/products/image1.jpg"},
-    {"name": "Trending Product 2", "price": 699, "image": "assets/products/image2.jpg"},
-    {"name": "Trending Product 3", "price": 899, "image": "assets/products/image3.jpg"},
-    {"name": "Trending Product 4", "price": 999, "image": "assets/products/image4.jpg"},
-    {"name": "Trending Product 5", "price": 1299, "image": "assets/products/image5.jpg"},
-    {"name": "Trending Product 6", "price": 1499, "image": "assets/products/image6.jpg"},
-    {"name": "Trending Product 7", "price": 1699, "image": "assets/products/image7.jpg"},
-    {"name": "Trending Product 8", "price": 1899, "image": "assets/products/image8.jpg"},
-    {"name": "Trending Product 9", "price": 1999, "image": "assets/products/image9.jpg"},
-    {"name": "Trending Product 10", "price": 2199, "image": "assets/products/image10.jpg"},
+    {
+      "name": "Trending Product 1",
+      "price": 499,
+      "image": "assets/products/image1.jpg",
+      "shop": "Akshaya Stores",
+      "location": "Mangalore",
+      "quantity": "250 g",
+      "description":
+          "Fresh trending product sourced from nearby stores in Mangalore.",
+    },
+    {
+      "name": "Trending Product 2",
+      "price": 699,
+      "image": "assets/products/image2.jpg",
+      "shop": "Fresh Mart",
+      "location": "Mangalore",
+      "quantity": "500 g",
+      "description":
+          "High-quality product with best value and trusted freshness.",
+    },
+    {
+      "name": "Trending Product 3",
+      "price": 899,
+      "image": "assets/products/image3.jpg",
+      "shop": "Sri Lakshmi Stores",
+      "location": "Mangalore",
+      "quantity": "1 kg",
+      "description":
+          "Popular choice among customers, carefully selected.",
+    },
   ];
 
   int index = 0;
@@ -91,9 +113,7 @@ class _HotSellingSectionState extends State<HotSellingSection>
           GestureDetector(
             onHorizontalDragEnd: (d) {
               if (d.primaryVelocity == null) return;
-              d.primaryVelocity! < 0
-                  ? animateSwap(true)
-                  : animateSwap(false);
+              d.primaryVelocity! < 0 ? animateSwap(true) : animateSwap(false);
             },
             child: SizedBox(
               height: 470,
@@ -139,88 +159,143 @@ class _HotSellingSectionState extends State<HotSellingSection>
   }
 }
 
+// ================= PRODUCT CARD =================
+
 class _ProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
 
   const _ProductCard({required this.product});
 
+  bool _isWishlisted() {
+    return wishlist.any((item) => item["name"] == product["name"]);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 280,
-      height: 440,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black26,
-            blurRadius: 16,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            child: Image.asset(
-              product["image"],
-              height: 260,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-            child: Text(
-              product["name"],
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Text(
-              "₹ ${product["price"]}",
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          const Spacer(),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  cart.add(product);
+    final bool isWishlisted = _isWishlisted();
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text("${product["name"]} added to cart"),
-                      duration: const Duration(seconds: 1),
-                    ),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProductDetailPage(product: product),
+          ),
+        );
+      },
+      child: Container(
+        width: 280,
+        height: 440,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black26,
+              blurRadius: 16,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // IMAGE + ❤️
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(22)),
+                  child: Image.asset(
+                    product["image"],
+                    height: 260,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                child: const Text("Add to Cart"),
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: IconButton(
+                    icon: Icon(
+                      isWishlisted
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                      color:
+                          isWishlisted ? Colors.red : Colors.white,
+                    ),
+                    onPressed: () {
+                      if (isWishlisted) {
+                        wishlist.removeWhere(
+                          (item) => item["name"] == product["name"],
+                        );
+                      } else {
+                        wishlist.add(product);
+                      }
+                      (context as Element).markNeedsBuild();
+                    },
+                  ),
+                ),
+              ],
+            ),
+
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+              child: Text(
+                product["name"],
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-        ],
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Text(
+                "₹ ${product["price"]}",
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+
+            const Spacer(),
+
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    cart.add({
+                      ...product,
+                      "qty": 1,
+                    });
+
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content:
+                            Text("${product["name"]} added to cart"),
+                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: const Text("Add to Cart"),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

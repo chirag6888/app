@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../pages/category_products_page.dart';
 
 class FeaturedCategoriesSection extends StatelessWidget {
   const FeaturedCategoriesSection({super.key});
@@ -45,7 +46,10 @@ class FeaturedCategoriesSection extends StatelessWidget {
         children: [
           const Text(
             "Featured Categories",
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 16),
           GridView.builder(
@@ -60,16 +64,20 @@ class FeaturedCategoriesSection extends StatelessWidget {
             ),
             itemBuilder: (context, index) {
               final item = items[index];
+
               return ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Stack(
                   children: [
+                    // IMAGE
                     Positioned.fill(
                       child: Image.asset(
                         item["image"]!,
                         fit: BoxFit.cover,
                       ),
                     ),
+
+                    // GRADIENT
                     Positioned.fill(
                       child: Container(
                         decoration: BoxDecoration(
@@ -84,6 +92,8 @@ class FeaturedCategoriesSection extends StatelessWidget {
                         ),
                       ),
                     ),
+
+                    // CONTENT
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(
@@ -106,24 +116,40 @@ class FeaturedCategoriesSection extends StatelessWidget {
                             ),
                           ),
                           const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            child: const Text(
-                              "SHOP NOW",
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+
+                          // ✅ SHOP NOW BUTTON (WORKING)
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => CategoryProductsPage(
+                                    category: item["title"]!,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(30),
+                              ),
+                              child: const Text(
+                                "SHOP NOW",
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ),
                         ],
                       ),
-                    )
+                    ),
                   ],
                 ),
               );

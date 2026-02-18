@@ -7,8 +7,8 @@ class TopBrandsSection extends StatelessWidget {
   final List<Map<String, String>> brands = const [
     {"name": "Cafe", "logo": "assets/brands/cafe.jpg"},
     {"name": "Coffee shop", "logo": "assets/brands/coffee.jpg"},
-    {"name": "hotels", "logo": "assets/brands/hotel.jpg"},
-    {"name": "resturant", "logo": "assets/brands/hotel2.jpg"},
+    {"name": "hotel", "logo": "assets/brands/hotel.jpg"},
+    {"name": "restaurant", "logo": "assets/brands/hotel2.jpg"},
     {"name": "local shop", "logo": "assets/brands/local.jpg"},
     {"name": "Pharmacy", "logo": "assets/brands/medical.jpg"},
     {"name": "Spare shops", "logo": "assets/brands/spare.jpg"},
@@ -26,7 +26,7 @@ class TopBrandsSection extends StatelessWidget {
               Text("Top Shops ✨",
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               Spacer(),
-              Text("View All", style: TextStyle(color: Colors.blue)),
+              
             ],
           ),
           const SizedBox(height: 16),
