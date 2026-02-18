@@ -10,14 +10,9 @@ class VyomaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: "VYOMA",
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF6F7FB),
-      ),
-      home: const SplashScreen(),
+      home: SplashScreen(), // FINAL ENTRY POINT
     );
   }
 }

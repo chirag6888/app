@@ -25,7 +25,7 @@ class TopCategoriesSection extends StatelessWidget {
               Text("Top Categories",
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               Spacer(),
-              Text("View All", style: TextStyle(color: Colors.blue)),
+              
             ],
           ),
           const SizedBox(height: 20),
