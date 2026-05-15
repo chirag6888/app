@@ -3,6 +3,7 @@ import '../data/cart_data.dart';
 import '../data/wishlist_data.dart';
 import '../widgets/app_bottom_navigation.dart';
 import 'all_products_filtered_page.dart';
+import 'product_detail_page.dart'; // Add this import
 
 class AllProductsPage extends StatelessWidget {
   const AllProductsPage({super.key});
@@ -15,6 +16,10 @@ class AllProductsPage extends StatelessWidget {
       "image": "assets/products/image1.jpg",
       "shop": "Sri Lakshmi Stores",
       "location": "Hampankatta, Mangalore",
+      "desc": "Premium quality basmati rice, 5kg pack",
+      "weight": "5 kg",
+      "type": "Organic",
+      "storage": "Keep in cool dry place",
     },
     {
       "name": "Cooking Oil",
@@ -22,6 +27,10 @@ class AllProductsPage extends StatelessWidget {
       "image": "assets/products/image2.jpg",
       "shop": "Fresh Mart",
       "location": "Kadri, Mangalore",
+      "desc": "Pure vegetable cooking oil, 1L bottle",
+      "weight": "1 L",
+      "type": "Vegetable Oil",
+      "storage": "Room temperature",
     },
     {
       "name": "Toor Dal",
@@ -29,6 +38,10 @@ class AllProductsPage extends StatelessWidget {
       "image": "assets/products/image3.jpg",
       "shop": "Surathkal Super Store",
       "location": "Surathkal",
+      "desc": "Premium quality toor dal, 1kg pack",
+      "weight": "1 kg",
+      "type": "Organic",
+      "storage": "Keep in airtight container",
     },
     {
       "name": "Paracetamol Tablets",
@@ -36,6 +49,10 @@ class AllProductsPage extends StatelessWidget {
       "image": "assets/products/image1.jpg",
       "shop": "Apollo Pharmacy",
       "location": "Bejai, Mangalore",
+      "desc": "Fast relief from fever and pain, 10 tablets",
+      "weight": "10 tablets",
+      "type": "Medicine",
+      "storage": "Cool dry place",
     },
     {
       "name": "Vitamin C Tablets",
@@ -43,6 +60,10 @@ class AllProductsPage extends StatelessWidget {
       "image": "assets/products/image2.jpg",
       "shop": "Apollo Pharmacy",
       "location": "Bejai, Mangalore",
+      "desc": "Immunity booster vitamin C tablets",
+      "weight": "30 tablets",
+      "type": "Supplements",
+      "storage": "Room temperature",
     },
     {
       "name": "Bluetooth Headphones",
@@ -50,6 +71,10 @@ class AllProductsPage extends StatelessWidget {
       "image": "assets/products/image1.jpg",
       "shop": "Digital World",
       "location": "City Centre Mall, Mangalore",
+      "desc": "Wireless bluetooth headphones with mic",
+      "weight": "250 g",
+      "type": "Electronics",
+      "storage": "Handle with care",
     },
     {
       "name": "Power Bank",
@@ -57,6 +82,43 @@ class AllProductsPage extends StatelessWidget {
       "image": "assets/products/image2.jpg",
       "shop": "Digital World",
       "location": "City Centre Mall, Mangalore",
+      "desc": "10000mAh power bank with fast charging",
+      "weight": "200 g",
+      "type": "Electronics",
+      "storage": "Keep away from heat",
+    },
+    {
+      "name": "Vitamin C Tablets",
+      "price": 120,
+      "image": "assets/products/image2.jpg",
+      "shop": "Apollo Pharmacy",
+      "location": "Bejai, Mangalore",
+      "desc": "Immunity booster vitamin C tablets",
+      "weight": "30 tablets",
+      "type": "Supplements",
+      "storage": "Room temperature",
+    },
+    {
+      "name": "Bluetooth Headphones",
+      "price": 1499,
+      "image": "assets/products/image1.jpg",
+      "shop": "Digital World",
+      "location": "City Centre Mall, Mangalore",
+      "desc": "Wireless bluetooth headphones with mic",
+      "weight": "250 g",
+      "type": "Electronics",
+      "storage": "Handle with care",
+    },
+    {
+      "name": "Power Bank",
+      "price": 1299,
+      "image": "assets/products/image2.jpg",
+      "shop": "Digital World",
+      "location": "City Centre Mall, Mangalore",
+      "desc": "10000mAh power bank with fast charging",
+      "weight": "200 g",
+      "type": "Electronics",
+      "storage": "Keep away from heat",
     },
   ];
 
@@ -130,14 +192,38 @@ class AllProductsPage extends StatelessWidget {
               itemCount: products.length,
               gridDelegate:
                   const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+                crossAxisCount: 3,
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 14,
-                childAspectRatio: 0.60,
+                mainAxisExtent: 290, // Fixed height for perfect fit
               ),
               itemBuilder: (context, index) {
                 final product = products[index];
-                return _ProductCard(product: product);
+                return GestureDetector(
+                  onTap: () {
+                    // Navigate to product detail page
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ProductDetailPage(
+                          product: {
+                            ...product,
+                            "price": product["price"],
+                            "name": product["name"],
+                            "image": product["image"],
+                            "desc": product["desc"],
+                            "weight": product["weight"],
+                            "type": product["type"],
+                            "storage": product["storage"],
+                            "shop": product["shop"],
+                            "location": product["location"],
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  child: _ProductCard(product: product),
+                );
               },
             ),
           ),
@@ -224,6 +310,7 @@ class _ProductCard extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // ================= IMAGE SECTION =================
           Expanded(
             flex: 5,
             child: Stack(
@@ -241,19 +328,23 @@ class _ProductCard extends StatelessWidget {
                   top: 8,
                   right: 8,
                   child: IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                     icon: Icon(
                       isWishlisted
                           ? Icons.favorite
                           : Icons.favorite_border,
                       color:
                           isWishlisted ? Colors.red : Colors.white,
+                      size: 20,
                     ),
                     onPressed: () {
-                      isWishlisted
-                          ? wishlist.removeWhere(
-                              (i) =>
-                                  i["name"] == product["name"])
-                          : wishlist.add(product);
+                      if (isWishlisted) {
+                        wishlist.removeWhere(
+                          (i) => i["name"] == product["name"]);
+                      } else {
+                        wishlist.add(product);
+                      }
                       (context as Element).markNeedsBuild();
                     },
                   ),
@@ -262,10 +353,11 @@ class _ProductCard extends StatelessWidget {
             ),
           ),
 
+          // ================= PRODUCT DETAILS SECTION =================
           Expanded(
             flex: 6,
             child: Padding(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -273,46 +365,67 @@ class _ProductCard extends StatelessWidget {
                     product["name"],
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style:
-                        const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     product["shop"],
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 12, color: Colors.grey),
+                      fontSize: 10,
+                      color: Colors.grey,
+                    ),
                   ),
                   Text(
                     product["location"],
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 11, color: Colors.grey),
+                      fontSize: 9,
+                      color: Colors.grey,
+                    ),
                   ),
                   const Spacer(),
                   Text(
-                    "₹ ${product["price"]}",
+                    "₹${product["price"]}",
                     style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold),
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 6),
+                  // ADD TO CART BUTTON - Perfectly fitted
                   SizedBox(
                     width: double.infinity,
-                    height: 32,
-                    child: OutlinedButton(
+                    height: 28,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color.fromARGB(255, 89, 119, 188),
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
                       onPressed: () {
                         cart.add({...product, "qty": 1});
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(
-                                "${product["name"]} added to cart"),
+                            content: Text("${product["name"]} added to cart"),
+                            duration: const Duration(seconds: 1),
                           ),
                         );
                       },
-                      child: const Text("ADD TO CART"),
+                      child: const Text(
+                        "ADD",
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
                 ],

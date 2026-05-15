@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../data/cart_data.dart';
+import '../config/app_config.dart';
 
 class OrderSummaryPage extends StatelessWidget {
   const OrderSummaryPage({super.key});
@@ -10,6 +11,32 @@ class OrderSummaryPage extends StatelessWidget {
       sum += (item["price"] as int) * (item["qty"] as int);
     }
     return sum;
+  }
+
+  String getImageUrl(Map<String, dynamic> item) {
+    if (item["image"] != null && item["image"].toString().isNotEmpty) {
+      String img = item["image"].toString();
+      if (img.startsWith('http')) {
+        return img;
+      } else if (img.startsWith('/')) {
+        return "${AppConfig.baseUrl}$img";
+      } else {
+        return "${AppConfig.baseUrl}/uploads/$img";
+      }
+    }
+    
+    if (item["images"] != null && (item["images"] as List).isNotEmpty) {
+      String img = item["images"][0].toString();
+      if (img.startsWith('http')) {
+        return img;
+      } else if (img.startsWith('/')) {
+        return "${AppConfig.baseUrl}$img";
+      } else {
+        return "${AppConfig.baseUrl}/uploads/$img";
+      }
+    }
+    
+    return "assets/products/image1.jpg";
   }
 
   @override
@@ -28,25 +55,16 @@ class OrderSummaryPage extends StatelessWidget {
 
       body: Column(
         children: [
-          // ================= STEP INDICATOR =================
-          _StepIndicator(),
-
+          _StepIndicator(), // Removed const
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  // ================= ADDRESS =================
-                  _AddressCard(),
-
+                  _AddressCard(), // Removed const
                   const SizedBox(height: 16),
-
-                  // ================= PRODUCTS =================
                   _ProductSummaryCard(),
-
                   const SizedBox(height: 16),
-
-                  // ================= PRICE DETAILS =================
                   _PriceDetailsCard(
                     total: totalAmount,
                     delivery: deliveryFee,
@@ -56,8 +74,6 @@ class OrderSummaryPage extends StatelessWidget {
               ),
             ),
           ),
-
-          // ================= CONTINUE BUTTON =================
           Container(
             padding: const EdgeInsets.all(16),
             decoration: const BoxDecoration(
@@ -70,11 +86,9 @@ class OrderSummaryPage extends StatelessWidget {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: () {
-                  // TODO: Go to payment page
-                },
+                onPressed: () {},
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFFC107), // Flipkart yellow
+                  backgroundColor: const Color(0xFFFFC107),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -108,7 +122,7 @@ class _StepIndicator extends StatelessWidget {
       color: Colors.white,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
-        children: const [
+        children: [
           _StepCircle(label: "Address", done: true),
           _StepLine(active: true),
           _StepCircle(label: "Summary", active: true),
@@ -226,31 +240,104 @@ class _AddressCard extends StatelessWidget {
 ============================================================ */
 
 class _ProductSummaryCard extends StatelessWidget {
+  
+  String getImageUrl(Map<String, dynamic> item) {
+    if (item["image"] != null && item["image"].toString().isNotEmpty) {
+      String img = item["image"].toString();
+      if (img.startsWith('http')) {
+        return img;
+      } else if (img.startsWith('/')) {
+        return "${AppConfig.baseUrl}$img";
+      } else {
+        return "${AppConfig.baseUrl}/uploads/$img";
+      }
+    }
+    
+    if (item["images"] != null && (item["images"] as List).isNotEmpty) {
+      String img = item["images"][0].toString();
+      if (img.startsWith('http')) {
+        return img;
+      } else if (img.startsWith('/')) {
+        return "${AppConfig.baseUrl}$img";
+      } else {
+        return "${AppConfig.baseUrl}/uploads/$img";
+      }
+    }
+    
+    return "assets/products/image1.jpg";
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (cart.isEmpty) {
+      return Card(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: const Padding(
+          padding: EdgeInsets.all(40),
+          child: Center(
+            child: Text("Your cart is empty"),
+          ),
+        ),
+      );
+    }
+
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: cart.map((item) {
+          final imageUrl = getImageUrl(item);
+          final isNetworkImage = imageUrl.startsWith('http');
+          final price = item["price"] as int;
+          final qty = item["qty"] as int;
+          final total = price * qty;
+          
           return ListTile(
             leading: ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                item["image"],
-                width: 50,
-                height: 50,
-                fit: BoxFit.cover,
-              ),
+              child: isNetworkImage
+                  ? Image.network(
+                      imageUrl,
+                      width: 60,
+                      height: 60,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 60,
+                          height: 60,
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.image_not_supported, size: 30, color: Colors.grey),
+                        );
+                      },
+                    )
+                  : Image.asset(
+                      imageUrl,
+                      width: 60,
+                      height: 60,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 60,
+                          height: 60,
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.image_not_supported, size: 30, color: Colors.grey),
+                        );
+                      },
+                    ),
             ),
             title: Text(
-              item["name"],
+              item["name"] ?? "Product",
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text("Qty: ${item["qty"]}"),
+            subtitle: Text("Qty: $qty"),
             trailing: Text(
-              "₹ ${item["price"] * item["qty"]}",
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              "₹ $total",
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: Colors.green,
+              ),
             ),
           );
         }).toList(),
@@ -285,8 +372,7 @@ class _PriceDetailsCard extends StatelessWidget {
           children: [
             const Text(
               "Price Details",
-              style:
-                  TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const Divider(),
             _priceRow("Items Total", total),
@@ -314,6 +400,7 @@ class _PriceDetailsCard extends StatelessWidget {
             "₹ $value",
             style: TextStyle(
               fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+              fontSize: bold ? 16 : 14,
             ),
           ),
         ],

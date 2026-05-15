@@ -10,10 +10,14 @@ environment:
 
 dependencies:
   flutter:
-    sdk: flutter
+    sdk: flutter 
+    
+  geolocator: ^14.0.2
+  geocoding: ^4.0.0
 
   cupertino_icons: ^1.0.8
-  shared_preferences: ^2.2.2   # ✅ ADDED (ONLY THIS)
+  shared_preferences: ^2.2.2
+  http: ^1.1.0      # ⭐ ADD THIS LINE - for API calls
 
 dev_dependencies:
   flutter_test:
@@ -21,7 +25,9 @@ dev_dependencies:
 
   flutter_lints: ^3.0.0
 
-  flutter_launcher_icons: ^0.13.1   # ✅ ADD THIS
+  flutter_launcher_icons: ^0.13.1 
+
+  
 
 flutter:
   uses-material-design: true

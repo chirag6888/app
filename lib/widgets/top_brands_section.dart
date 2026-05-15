@@ -1,18 +1,79 @@
 import 'package:flutter/material.dart';
-import '../pages/shop_list_page.dart';
+import '../pages/shop_products_page.dart';
+import '../services/user_api_service.dart';
+import '../config/app_config.dart';
 
-class TopBrandsSection extends StatelessWidget {
+class TopBrandsSection extends StatefulWidget {
   const TopBrandsSection({super.key});
 
-  final List<Map<String, String>> brands = const [
-    {"name": "Cafe", "logo": "assets/brands/cafe.jpg"},
-    {"name": "Coffee shop", "logo": "assets/brands/coffee.jpg"},
-    {"name": "hotel", "logo": "assets/brands/hotel.jpg"},
-    {"name": "restaurant", "logo": "assets/brands/hotel2.jpg"},
-    {"name": "local shop", "logo": "assets/brands/local.jpg"},
-    {"name": "Pharmacy", "logo": "assets/brands/medical.jpg"},
-    {"name": "Spare shops", "logo": "assets/brands/spare.jpg"},
-  ];
+  @override
+  State<TopBrandsSection> createState() => _TopBrandsSectionState();
+}
+
+class _TopBrandsSectionState extends State<TopBrandsSection> {
+  List<Map<String, dynamic>> shops = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadShops();
+  }
+
+  Future<void> loadShops() async {
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final data = await UserApiService.getAllShops();
+      
+      final List<Map<String, dynamic>> formattedShops = [];
+      for (var shop in data) {
+        // Helper function to get correct image URL
+        String getImageUrl(dynamic imagePath) {
+          if (imagePath == null || imagePath.toString().isEmpty) {
+            return "assets/shops/general.jpg";
+          }
+          
+          String img = imagePath.toString();
+          
+          if (img.startsWith('http')) {
+            return img;
+          }
+          
+          if (img.startsWith('/')) {
+            return "${AppConfig.baseUrl}$img";
+          }
+          
+          return "${AppConfig.baseUrl}/uploads/$img";
+        }
+        
+        String shopImage = getImageUrl(shop["shopImage"]);
+        print("🖼️ Shop Image URL: $shopImage"); // Debug print
+        
+        formattedShops.add({
+          "_id": shop["_id"]?.toString() ?? "",
+          "name": shop["shopName"]?.toString() ?? shop["name"]?.toString() ?? "Shop",
+          "image": shopImage,
+          "address": shop["address"]?.toString() ?? "Mangalore",
+          "rating": shop["rating"] ?? 4.5,
+          "category": shop["category"]?.toString() ?? "general",
+        });
+      }
+      
+      setState(() {
+        shops = formattedShops;
+        isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading shops: $e");
+      setState(() {
+        isLoading = false;
+        shops = [];
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,66 +83,148 @@ class TopBrandsSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text("Top Shops ✨",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              Spacer(),
-              
+              Text(
+                "Top Shops",
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              Text(
+                "View All →",
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
             ],
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 200,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: brands.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final brand = brands[index];
-                return GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            ShopListPage(shopType: brand["name"]!),
-                      ),
-                    );
-                  },
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 150,
-                        height: 150,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: Colors.grey.shade300),
+          const SizedBox(height: 12),
+          
+          if (isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (shops.isEmpty)
+            const Center(child: Text("No shops found"))
+          else
+            SizedBox(
+              height: 200,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: shops.length,
+                physics: const BouncingScrollPhysics(),
+                itemBuilder: (context, index) {
+                  final shop = shops[index];
+                  final isNetworkImage = shop["image"].toString().startsWith('http');
+                  
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ShopProductsPage(shop: shop),
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: Image.asset(
-                            brand["logo"]!,
-                            fit: BoxFit.cover,
+                      );
+                    },
+                    child: Container(
+                      width: 150,
+                      margin: const EdgeInsets.only(right: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Shop Image Card
+                          Container(
+                            height: 120,
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Colors.black12,
+                                  blurRadius: 4,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: isNetworkImage
+                                  ? Image.network(
+                                      shop["image"],
+                                      fit: BoxFit.cover,
+                                      width: double.infinity,
+                                      height: 120,
+                                      errorBuilder: (context, error, stackTrace) {
+                                        print("❌ Image load error: ${shop["image"]}");
+                                        return Container(
+                                          color: Colors.grey[200],
+                                          child: const Icon(Icons.store, size: 40, color: Colors.grey),
+                                        );
+                                      },
+                                    )
+                                  : Image.asset(
+                                      shop["image"],
+                                      fit: BoxFit.cover,
+                                      width: double.infinity,
+                                      height: 120,
+                                      errorBuilder: (context, error, stackTrace) {
+                                        return Container(
+                                          color: Colors.grey[200],
+                                          child: const Icon(Icons.store, size: 40, color: Colors.grey),
+                                        );
+                                      },
+                                    ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 8),
+                          // Shop Name
+                          Text(
+                            shop["name"],
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 4),
+                          // Rating
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.green,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.star, size: 10, color: Colors.white),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      shop["rating"].toString(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Text(
+                                "Trusted",
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: 140,
-                        child: Text(
-                          brand["name"]!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
         ],
       ),
     );

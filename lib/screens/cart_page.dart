@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../data/cart_data.dart';
 import '../widgets/app_bottom_navigation.dart';
-import '../pages/order_summary_page.dart'; // ✅ ADD THIS
+import '../pages/order_summary_page.dart';
 
 class CartPage extends StatefulWidget {
   const CartPage({super.key});
@@ -22,13 +22,31 @@ class _CartPageState extends State<CartPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    loadCart();
+    cartNotifier.addListener(_onCartChanged);
+  }
+  
+  void _onCartChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+  
+  @override
+  void dispose() {
+    cartNotifier.removeListener(_onCartChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text("My Cart"),
         elevation: 0,
       ),
-
       body: cart.isEmpty
           ? const Center(
               child: Text(
@@ -38,29 +56,23 @@ class _CartPageState extends State<CartPage> {
             )
           : Column(
               children: [
-                // ================= CART ITEMS =================
                 Expanded(
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: cart.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: 16),
+                    separatorBuilder: (_, __) => const SizedBox(height: 16),
                     itemBuilder: (context, index) {
                       final item = cart[index];
                       return _CartItemCard(
                         item: item,
                         onUpdate: () => setState(() {}),
-                        onRemove: () {
-                          setState(() {
-                            cart.removeAt(index);
-                          });
+                        onRemove: () async {
+                          await removeFromCart(item);
                         },
                       );
                     },
                   ),
                 ),
-
-                // ================= BOTTOM SUMMARY =================
                 Container(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                   decoration: const BoxDecoration(
@@ -100,12 +112,10 @@ class _CartPageState extends State<CartPage> {
                         height: 48,
                         child: ElevatedButton(
                           onPressed: () {
-                            // ✅ NAVIGATE TO ORDER SUMMARY
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    const OrderSummaryPage(),
+                                builder: (_) => const OrderSummaryPage(),
                               ),
                             );
                           },
@@ -130,14 +140,10 @@ class _CartPageState extends State<CartPage> {
                 ),
               ],
             ),
-
-      // ✅ SAME BOTTOM NAVIGATION AS HOME
       bottomNavigationBar: const AppBottomNavigation(currentIndex: 1),
     );
   }
 }
-
-// ================= CART ITEM CARD =================
 
 class _CartItemCard extends StatelessWidget {
   final Map<String, dynamic> item;
@@ -154,6 +160,8 @@ class _CartItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final int qty = item["qty"] ?? 1;
     final int price = item["price"] ?? 0;
+    
+    final isNetworkImage = (item["image"]?.toString().startsWith('http') ?? false);
 
     return Container(
       decoration: BoxDecoration(
@@ -170,18 +178,30 @@ class _CartItemCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ================= IMAGE =================
           ClipRRect(
-            borderRadius:
-                const BorderRadius.horizontal(left: Radius.circular(16)),
-            child: Image.asset(
-              item["image"] ?? "assets/images/placeholder.jpg",
-              width: 110,
-              height: 120,
-              fit: BoxFit.cover,
-            ),
+            borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
+            child: isNetworkImage
+                ? Image.network(
+                    item["image"],
+                    width: 110,
+                    height: 120,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: 110,
+                        height: 120,
+                        color: Colors.grey[200],
+                        child: const Icon(Icons.image, color: Colors.grey),
+                      );
+                    },
+                  )
+                : Image.asset(
+                    item["image"] ?? "assets/products/image1.jpg",
+                    width: 110,
+                    height: 120,
+                    fit: BoxFit.cover,
+                  ),
           ),
-
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -197,36 +217,15 @@ class _CartItemCard extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-
                   const SizedBox(height: 4),
-
                   Text(
-                    item["shop"] ?? "Local Store",
+                    item["shopName"] ?? item["shop"] ?? "Local Store",
                     style: const TextStyle(
                       fontSize: 12,
                       color: Colors.grey,
                     ),
                   ),
-
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on,
-                          size: 12, color: Colors.grey),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          item["location"] ?? "Mangalore",
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
                   const SizedBox(height: 8),
-
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -237,21 +236,19 @@ class _CartItemCard extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-
                       Row(
                         children: [
                           _qtyButton(
                             icon: Icons.remove,
-                            onTap: () {
+                            onTap: () async {
                               if (qty > 1) {
-                                item["qty"] = qty - 1;
+                                await updateCartItemQuantity(item, qty - 1);
                                 onUpdate();
                               }
                             },
                           ),
                           Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             child: Text(
                               qty.toString(),
                               style: const TextStyle(
@@ -262,8 +259,8 @@ class _CartItemCard extends StatelessWidget {
                           ),
                           _qtyButton(
                             icon: Icons.add,
-                            onTap: () {
-                              item["qty"] = qty + 1;
+                            onTap: () async {
+                              await updateCartItemQuantity(item, qty + 1);
                               onUpdate();
                             },
                           ),
@@ -271,9 +268,7 @@ class _CartItemCard extends StatelessWidget {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 6),
-
                   TextButton.icon(
                     onPressed: onRemove,
                     icon: const Icon(Icons.delete_outline,

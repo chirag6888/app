@@ -1,226 +1,256 @@
 import 'package:flutter/material.dart';
+import '../services/user_api_service.dart';
+import '../pages/product_detail_page.dart';
 import '../data/cart_data.dart';
+import '../data/wishlist_data.dart';
+import '../config/app_config.dart';
 
-class ShopProductsPage extends StatelessWidget {
+class ShopProductsPage extends StatefulWidget {
   final Map<String, dynamic> shop;
-
   const ShopProductsPage({super.key, required this.shop});
 
-  // ================= PRODUCTS BY SHOP =================
-  List<Map<String, dynamic>> get products {
-    switch (shop["name"]) {
-      case "Cafe Mocha":
-        return [
-          {
-            "name": "Cold Coffee",
-            "price": 129,
-            "image": "assets/products/image1.jpg",
-            "description": "Chilled creamy cold coffee",
-          },
-          {
-            "name": "Cappuccino",
-            "price": 149,
-            "image": "assets/products/image2.jpg",
-            "description": "Hot cappuccino with foam",
-          },
-          {
-            "name": "Veg Sandwich",
-            "price": 99,
-            "image": "assets/products/image3.jpg",
-            "description": "Fresh grilled veg sandwich",
-          },
-          {
-            "name": "French Fries",
-            "price": 89,
-            "image": "assets/products/image4.jpg",
-            "description": "Crispy golden fries",
-          },
-          {
-            "name": "Chocolate Brownie",
-            "price": 119,
-            "image": "assets/products/image5.jpg",
-            "description": "Soft chocolate brownie",
-          },
-        ];
+  @override
+  State<ShopProductsPage> createState() => _ShopProductsPageState();
+}
 
-      default:
-        return [];
+class _ShopProductsPageState extends State<ShopProductsPage> {
+  List<dynamic> products = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadProducts();
+  }
+
+  Future<void> loadProducts() async {
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final shopId = widget.shop["_id"];
+      final data = await UserApiService.getProductsByShop(shopId);
+      
+      setState(() {
+        products = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading products: $e");
+      setState(() {
+        isLoading = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(shop["name"])),
-
-      body: Column(
-        children: [
-          // ================= SHOP HEADER =================
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Card(
-              elevation: 4,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.asset(
-                        shop["image"],
-                        width: 90,
-                        height: 90,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            shop["name"],
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            shop["details"],
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              const Icon(Icons.location_on,
-                                  size: 14, color: Colors.grey),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  shop["location"],
-                                  style: const TextStyle(
-                                      fontSize: 12, color: Colors.grey),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // ================= PRODUCTS =================
-          Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: products.length,
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 14,
-                crossAxisSpacing: 14,
-                childAspectRatio: 0.65,
-              ),
-              itemBuilder: (context, index) {
-                final product = products[index];
-                return _ProductCard(product: product, shop: shop);
-              },
-            ),
-          ),
-        ],
+      appBar: AppBar(
+        title: Text(widget.shop["shopName"] ?? widget.shop["name"] ?? "Shop Products"),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 1,
       ),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : products.isEmpty
+              ? const Center(child: Text("No products available"))
+              : GridView.builder(
+                  padding: const EdgeInsets.all(12),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 0.7,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: products.length,
+                  itemBuilder: (context, index) {
+                    final product = products[index];
+                    return _ProductCard(
+                      product: product,
+                      shopId: widget.shop["_id"],
+                      shopName: widget.shop["shopName"] ?? widget.shop["name"],
+                    );
+                  },
+                ),
     );
   }
 }
 
-// ================= PRODUCT CARD =================
-
-class _ProductCard extends StatelessWidget {
+class _ProductCard extends StatefulWidget {
   final Map<String, dynamic> product;
-  final Map<String, dynamic> shop;
+  final String? shopId;
+  final String? shopName;
 
-  const _ProductCard({required this.product, required this.shop});
+  const _ProductCard({
+    required this.product,
+    this.shopId,
+    this.shopName,
+  });
+
+  @override
+  State<_ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<_ProductCard> {
+  bool _isWishlisted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isWishlisted = wishlist.any(
+      (item) => item["_id"] == widget.product["_id"],
+    );
+  }
+
+  bool isWishlisted() {
+    return _isWishlisted;
+  }
+
+  String? getImageUrl() {
+    if (widget.product["images"] != null && (widget.product["images"] as List).isNotEmpty) {
+      return "${AppConfig.baseUrl}${widget.product["images"][0]}";
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 8),
-        ],
-      ),
-      child: Column(
-        children: [
-          ClipRRect(
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(16)),
-            child: Image.asset(
-              product["image"],
-              height: 120,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            ),
+    final imageUrl = getImageUrl();
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProductDetailPage(product: widget.product),
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(color: Colors.black12, blurRadius: 8, offset: Offset(0, 2)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  child: imageUrl != null
+                      ? Image.network(
+                          imageUrl,
+                          height: 140,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              height: 140,
+                              color: Colors.grey[200],
+                              child: const Icon(Icons.image, size: 40, color: Colors.grey),
+                            );
+                          },
+                        )
+                      : Container(
+                          height: 140,
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.image, size: 40, color: Colors.grey),
+                        ),
+                ),
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: IconButton(
+                    icon: Icon(
+                      _isWishlisted ? Icons.favorite : Icons.favorite_border,
+                      color: _isWishlisted ? Colors.red : Colors.white,
+                      size: 20,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        if (_isWishlisted) {
+                          wishlist.removeWhere((item) => item["_id"] == widget.product["_id"]);
+                        } else {
+                          final productWithShop = {
+                            ...widget.product,
+                            "shopId": widget.shopId,
+                            "shopName": widget.shopName,
+                          };
+                          wishlist.add(productWithShop);
+                        }
+                        _isWishlisted = !_isWishlisted;
+                      });
+                    },
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    product["name"],
+                    widget.product["name"] ?? "Product",
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   Text(
-                    "₹ ${product["price"]}",
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    "₹${widget.product["price"] ?? 0}",
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.green),
                   ),
-                  const Spacer(),
+                  const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     height: 32,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        cart.add({
-                          ...product,
-                          "shop": shop["name"],
-                          "location": shop["location"],
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        // Create product object for cart
+                        final cartProduct = {
+                          "_id": widget.product["_id"],
+                          "name": widget.product["name"],
+                          "price": widget.product["price"],
+                          "images": widget.product["images"],
+                          "image": imageUrl,
+                          "shopId": widget.shopId,
+                          "shopName": widget.shopName,
                           "qty": 1,
-                        });
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content:
-                                Text("${product["name"]} added to cart"),
-                          ),
-                        );
+                        };
+                        
+                        await addToCart(cartProduct, qty: 1);
+                        
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text("${widget.product["name"]} added to cart"),
+                              duration: const Duration(seconds: 1),
+                            ),
+                          );
+                        }
                       },
-                      child: const Text("ADD"),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orange,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text("ADD", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
