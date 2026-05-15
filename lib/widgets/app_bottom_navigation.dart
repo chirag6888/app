@@ -5,6 +5,7 @@ import '../screens/cart_page.dart';
 import '../screens/profile_page.dart';
 import '../pages/all_products_page.dart';
 
+
 class AppBottomNavigation extends StatelessWidget {
   final int currentIndex;
 

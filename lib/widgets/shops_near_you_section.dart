@@ -1,41 +1,63 @@
 import 'package:flutter/material.dart';
-import '../screens/shop_products_page.dart';
+import 'package:geolocator/geolocator.dart';
+import '../services/user_api_service.dart';
+import '../pages/shop_products_page.dart';
+import '../config/app_config.dart';
+import '../pages/product_detail_page.dart';
 
-class ShopsNearYouSection extends StatelessWidget {
-  const ShopsNearYouSection({super.key});
+class ShopsNearYouSection extends StatefulWidget {
+  final double? userLat;
+  final double? userLng;
 
-  static final List<Map<String, dynamic>> shops = [
-    {
-      "name": "Sri Lakshmi Stores",
-      "area": "Hampankatta, Mangalore",
-      "rating": 4.6,
-      "image": "assets/brands/local.jpg",
-    },
-    {
-      "name": "Apollo Pharmacy",
-      "area": "Bejai, Mangalore",
-      "rating": 4.7,
-      "image": "assets/brands/medical.jpg",
-    },
-    {
-      "name": "Fresh Mart",
-      "area": "Kadri, Mangalore",
-      "rating": 4.5,
-      "image": "assets/brands/local.jpg",
-    },
-    {
-      "name": "Digital World",
-      "area": "City Centre Mall, Mangalore",
-      "rating": 4.4,
-      "image": "assets/products/image8.jpg",
-    },
-    {
-      "name": "Surathkal Super Store",
-      "area": "Surathkal",
-      "rating": 4.6,
-      "image": "assets/brands/local.jpg",
-    },
-  ];
+  const ShopsNearYouSection({
+    super.key,
+    this.userLat,
+    this.userLng,
+  });
+
+  @override
+  State<ShopsNearYouSection> createState() => _ShopsNearYouSectionState();
+}
+
+class _ShopsNearYouSectionState extends State<ShopsNearYouSection> {
+  List<dynamic> shops = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    loadShops();
+  }
+
+  Future<void> loadShops() async {
+    setState(() {
+      isLoading = true;
+    });
+
+    try {
+      final data = await UserApiService.getAllShops();
+      setState(() {
+        shops = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading shops: $e");
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
+  double _calculateDistance(double shopLat, double shopLng) {
+    if (widget.userLat == null || widget.userLng == null) return 0;
+    double distance = Geolocator.distanceBetween(
+      widget.userLat!,
+      widget.userLng!,
+      shopLat,
+      shopLng,
+    );
+    return distance / 1000;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,216 +66,260 @@ class ShopsNearYouSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // SECTION TITLE
           const Text(
             "Shops Near You",
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           const Text(
-            "Trusted stores around Mangalore & Surathkal",
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey,
-            ),
+            "Trusted stores around your location",
+            style: TextStyle(fontSize: 12, color: Colors.grey),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // SHOP LIST
-          SizedBox(
-            height: 210,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: shops.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final shop = shops[index];
-                return _ShopCard(shop: shop);
-              },
+          if (isLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (shops.isEmpty)
+            const Center(child: Text("No shops found"))
+          else
+            SizedBox(
+              height: 235, // Further reduced
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: shops.length,
+                physics: const BouncingScrollPhysics(),
+                itemBuilder: (context, index) {
+                  final shop = shops[index];
+                  double? distance;
+                  if (widget.userLat != null && widget.userLng != null) {
+                    distance = _calculateDistance(
+                      double.tryParse(shop["latitude"]?.toString() ?? "0") ?? 0,
+                      double.tryParse(shop["longitude"]?.toString() ?? "0") ?? 0,
+                    );
+                  }
+                  return Container(
+                    width: 220,
+                    margin: const EdgeInsets.only(right: 12),
+                    child: _ShopCard(
+                      shop: shop,
+                      distance: distance,
+                    ),
+                  );
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-// ================= SHOP CARD =================
-
 class _ShopCard extends StatelessWidget {
-  final Map<String, dynamic> shop;
+  final dynamic shop;
+  final double? distance;
 
-  const _ShopCard({required this.shop});
+  const _ShopCard({
+    required this.shop,
+    this.distance,
+  });
+
+  String getImageUrl() {
+    if (shop["shopImage"] != null && shop["shopImage"].toString().isNotEmpty) {
+      String img = shop["shopImage"].toString();
+      if (img.startsWith('http')) {
+        return img;
+      } else if (img.startsWith('/')) {
+        return "${AppConfig.baseUrl}$img";
+      } else {
+        return "${AppConfig.baseUrl}/$img";
+      }
+    }
+    return "";
+  }
+
+  bool isNetworkImage() {
+    return getImageUrl().startsWith('http');
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 220,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black26,
-            blurRadius: 10,
-            offset: Offset(0, 6),
+    final imageUrl = getImageUrl();
+    final hasImage = imageUrl.isNotEmpty;
+
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ShopProductsPage(shop: shop),
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: Stack(
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // IMAGE
-            Positioned.fill(
-              child: Image.asset(
-                shop["image"] ?? "assets/images/placeholder.jpg",
-                fit: BoxFit.cover,
-              ),
-            ),
-
-            // DARK GRADIENT
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      Colors.black.withOpacity(0.7),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // INFO PANEL
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(
-                    top: Radius.circular(22),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      shop["name"] ?? "Local Shop",
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
+            // Shop Image
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+              child: hasImage && isNetworkImage()
+                  ? Image.network(
+                      imageUrl,
+                      height: 110, // Reduced to 110
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          height: 110,
+                          width: double.infinity,
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.store, size: 30, color: Colors.grey),
+                        );
+                      },
+                    )
+                  : Container(
+                      height: 110,
+                      width: double.infinity,
+                      color: Colors.grey[200],
+                      child: const Icon(Icons.store, size: 30, color: Colors.grey),
                     ),
-
-                    const SizedBox(height: 4),
-
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on,
-                          size: 13,
-                          color: Colors.grey,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            shop["area"] ?? "Mangalore",
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey,
-                            ),
-                          ),
-                        ),
-                      ],
+            ),
+            
+            // Shop Details
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Shop Name
+                  Text(
+                    shop["shopName"] ?? shop["name"] ?? "Local Shop",
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
                     ),
-
-                    const SizedBox(height: 6),
-
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.green,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.star,
-                                size: 12,
-                                color: Colors.white,
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                shop["rating"].toString(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          "Trusted",
-                          style: TextStyle(
-                            fontSize: 11,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  
+                  // Shop Address - Single line only
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.location_on, size: 10, color: Colors.grey),
+                      const SizedBox(width: 2),
+                      Expanded(
+                        child: Text(
+                          shop["address"] ?? "Mangalore",
+                          style: const TextStyle(
+                            fontSize: 9,
                             color: Colors.grey,
                           ),
+                          maxLines: 1, // Changed to 1 line only
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 34,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ShopProductsPage(),
-                            ),
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.black,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: const Text(
-                          "View Shop",
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
+                      ),
+                    ],
+                  ),
+                  
+                  // Distance
+                  if (distance != null && distance! > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        "${distance!.toStringAsFixed(1)} km away",
+                        style: const TextStyle(
+                          fontSize: 9,
+                          color: Colors.blue,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  
+                  const SizedBox(height: 4),
+                  
+                  // Rating Row
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: Colors.green,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.star, size: 8, color: Colors.white),
+                            const SizedBox(width: 1),
+                            Text(
+                              shop["rating"]?.toString() ?? "4.5",
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text(
+                        "Trusted",
+                        style: TextStyle(
+                          fontSize: 9,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ],
+                  ),
+                  
+                  const SizedBox(height: 6),
+                  
+                  // View Shop Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 26,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ShopProductsPage(shop: shop),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.black,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      child: const Text(
+                        "Shop",
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

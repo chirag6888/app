@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../services/user_api_service.dart';
 import '../data/cart_data.dart';
 import '../data/wishlist_data.dart';
 import '../pages/product_detail_page.dart';
+import '../config/app_config.dart';
 
 class HotSellingSection extends StatefulWidget {
   const HotSellingSection({super.key});
@@ -10,89 +12,64 @@ class HotSellingSection extends StatefulWidget {
   State<HotSellingSection> createState() => _HotSellingSectionState();
 }
 
-class _HotSellingSectionState extends State<HotSellingSection>
-    with SingleTickerProviderStateMixin {
-  final List<Map<String, dynamic>> products = [
-    {
-      "name": "Trending Product 1",
-      "price": 499,
-      "image": "assets/products/image1.jpg",
-      "shop": "Akshaya Stores",
-      "location": "Mangalore",
-      "quantity": "250 g",
-      "description":
-          "Fresh trending product sourced from nearby stores in Mangalore.",
-    },
-    {
-      "name": "Trending Product 2",
-      "price": 699,
-      "image": "assets/products/image2.jpg",
-      "shop": "Fresh Mart",
-      "location": "Mangalore",
-      "quantity": "500 g",
-      "description":
-          "High-quality product with best value and trusted freshness.",
-    },
-    {
-      "name": "Trending Product 3",
-      "price": 899,
-      "image": "assets/products/image3.jpg",
-      "shop": "Sri Lakshmi Stores",
-      "location": "Mangalore",
-      "quantity": "1 kg",
-      "description":
-          "Popular choice among customers, carefully selected.",
-    },
-  ];
-
-  int index = 0;
-  bool goNext = true;
-
-  late AnimationController _controller;
-  late Animation<double> _frontMove;
-  late Animation<double> _backScale;
+class _HotSellingSectionState extends State<HotSellingSection> {
+  List<dynamic> products = [];
+  bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 360),
-    );
-
-    _frontMove = Tween<double>(begin: 0, end: 240).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-
-    _backScale = Tween<double>(begin: 0.94, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    loadProducts();
   }
 
-  void animateSwap(bool next) async {
-    if (_controller.isAnimating) return;
-
-    setState(() => goNext = next);
-    await _controller.forward();
-
+  Future<void> loadProducts() async {
     setState(() {
-      index = next
-          ? (index + 1) % products.length
-          : (index - 1 + products.length) % products.length;
+      isLoading = true;
     });
 
-    _controller.reset();
+    try {
+      final data = await UserApiService.getAllProducts();
+      setState(() {
+        products = data;
+        isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading products: $e");
+      setState(() {
+        isLoading = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final front = products[index];
-    final back = goNext
-        ? products[(index + 1) % products.length]
-        : products[(index - 1 + products.length) % products.length];
-    final prev = products[(index - 1 + products.length) % products.length];
-    final next = products[(index + 1) % products.length];
+    if (isLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("Hot Selling 🔥", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            SizedBox(height: 16),
+            Center(child: CircularProgressIndicator()),
+          ],
+        ),
+      );
+    }
+
+    if (products.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("Hot Selling 🔥", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            SizedBox(height: 16),
+            Center(child: Text("No products available")),
+          ],
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -101,56 +78,24 @@ class _HotSellingSectionState extends State<HotSellingSection>
         children: [
           const Row(
             children: [
-              Text(
-                "Hot Selling 🔥",
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
+              Text("Hot Selling 🔥", style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
               Spacer(),
               Text("Swipe", style: TextStyle(color: Colors.blue)),
             ],
           ),
           const SizedBox(height: 16),
-          GestureDetector(
-            onHorizontalDragEnd: (d) {
-              if (d.primaryVelocity == null) return;
-              d.primaryVelocity! < 0 ? animateSwap(true) : animateSwap(false);
-            },
-            child: SizedBox(
-              height: 470,
-              width: double.infinity,
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (_, __) {
-                  double dir = goNext ? 1 : -1;
-                  return Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Transform.translate(
-                        offset: const Offset(-120, 20),
-                        child: Transform.scale(
-                          scale: 0.9,
-                          child: _ProductCard(product: prev),
-                        ),
-                      ),
-                      Transform.translate(
-                        offset: const Offset(120, 20),
-                        child: Transform.scale(
-                          scale: 0.9,
-                          child: _ProductCard(product: next),
-                        ),
-                      ),
-                      Transform.scale(
-                        scale: _backScale.value,
-                        child: _ProductCard(product: back),
-                      ),
-                      Transform.translate(
-                        offset: Offset(_frontMove.value * dir, 0),
-                        child: _ProductCard(product: front),
-                      ),
-                    ],
-                  );
-                },
-              ),
+          SizedBox(
+            height: 420,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              itemCount: products.length,
+              itemBuilder: (context, index) {
+                final product = products[index];
+                return Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: _ProductCard(product: product),
+                );
+              },
             ),
           ),
         ],
@@ -159,20 +104,25 @@ class _HotSellingSectionState extends State<HotSellingSection>
   }
 }
 
-// ================= PRODUCT CARD =================
-
 class _ProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
-
   const _ProductCard({required this.product});
 
   bool _isWishlisted() {
     return wishlist.any((item) => item["name"] == product["name"]);
   }
 
+  String? getImageUrl() {
+    if (product["images"] != null && (product["images"] as List).isNotEmpty) {
+      return "${AppConfig.baseUrl}${product["images"][0]}";
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isWishlisted = _isWishlisted();
+    final imageUrl = getImageUrl();
 
     return GestureDetector(
       onTap: () {
@@ -185,50 +135,51 @@ class _ProductCard extends StatelessWidget {
       },
       child: Container(
         width: 280,
-        height: 440,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
           boxShadow: const [
-            BoxShadow(
-              color: Colors.black26,
-              blurRadius: 16,
-              offset: Offset(0, 8),
-            ),
+            BoxShadow(color: Colors.black26, blurRadius: 16, offset: Offset(0, 8)),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // IMAGE + ❤️
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(22)),
-                  child: Image.asset(
-                    product["image"],
-                    height: 260,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                  child: imageUrl != null
+                      ? Image.network(
+                          imageUrl,
+                          height: 260,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              height: 260,
+                              color: Colors.grey[200],
+                              child: const Icon(Icons.image, size: 50, color: Colors.grey),
+                            );
+                          },
+                        )
+                      : Container(
+                          height: 260,
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.image, size: 50, color: Colors.grey),
+                        ),
                 ),
                 Positioned(
                   top: 10,
                   right: 10,
                   child: IconButton(
                     icon: Icon(
-                      isWishlisted
-                          ? Icons.favorite
-                          : Icons.favorite_border,
-                      color:
-                          isWishlisted ? Colors.red : Colors.white,
+                      isWishlisted ? Icons.favorite : Icons.favorite_border,
+                      color: isWishlisted ? Colors.red : Colors.white,
                     ),
                     onPressed: () {
                       if (isWishlisted) {
-                        wishlist.removeWhere(
-                          (item) => item["name"] == product["name"],
-                        );
+                        wishlist.removeWhere((item) => item["name"] == product["name"]);
                       } else {
                         wishlist.add(product);
                       }
@@ -238,57 +189,37 @@ class _ProductCard extends StatelessWidget {
                 ),
               ],
             ),
-
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
               child: Text(
-                product["name"],
+                product["name"] ?? "Product",
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
-
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Text(
-                "₹ ${product["price"]}",
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                "₹${product["price"] ?? 0}",
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
-
             const Spacer(),
-
             Padding(
               padding: const EdgeInsets.all(14),
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () {
-                    cart.add({
-                      ...product,
-                      "qty": 1,
-                    });
-
+                    cart.add({...product, "qty": 1});
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content:
-                            Text("${product["name"]} added to cart"),
-                      ),
+                      SnackBar(content: Text("${product["name"]} added to cart")),
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    padding:
-                        const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   child: const Text("Add to Cart"),
                 ),

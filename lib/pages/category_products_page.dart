@@ -1,319 +1,376 @@
 import 'package:flutter/material.dart';
+import '../services/user_api_service.dart';
 import '../data/cart_data.dart';
 import '../data/wishlist_data.dart';
-import '../widgets/app_bottom_navigation.dart';
 import '../pages/product_detail_page.dart';
+import '../config/app_config.dart';
 
-class CategoryProductsPage extends StatelessWidget {
+class CategoryProductsPage extends StatefulWidget {
   final String category;
+  final String? categoryId;
 
-  const CategoryProductsPage({super.key, required this.category});
+  const CategoryProductsPage({
+    super.key,
+    required this.category,
+    this.categoryId,
+  });
 
-  // ================= PRODUCTS BY CATEGORY =================
-  List<Map<String, dynamic>> get products {
-    switch (category.toLowerCase()) {
+  @override
+  State<CategoryProductsPage> createState() => _CategoryProductsPageState();
+}
 
-      // ================= SPICES =================
-      case "spices":
-        return [
-          {
-            "name": "Organic Turmeric Powder",
-            "price": 149,
-            "image": "assets/products/image1.jpg",
-            "shop": "Sri Lakshmi Stores",
-            "location": "Hampankatta, Mangalore",
-            "quantity": "250 g",
-            "description": "Fresh organic turmeric powder with rich aroma",
-          },
-          {
-            "name": "Red Chilli Powder",
-            "price": 129,
-            "image": "assets/products/image2.jpg",
-            "shop": "Udupi Stores",
-            "location": "Balmatta, Mangalore",
-            "quantity": "250 g",
-            "description": "Spicy red chilli powder for authentic taste",
-          },
-          {
-            "name": "Coriander Powder",
-            "price": 99,
-            "image": "assets/products/image3.jpg",
-            "shop": "Daily Needs",
-            "location": "Surathkal, Mangalore",
-            "quantity": "200 g",
-            "description": "Freshly ground coriander powder",
-          },
-          {
-            "name": "Garam Masala",
-            "price": 179,
-            "image": "assets/products/image4.jpg",
-            "shop": "Fresh Mart",
-            "location": "Kadri, Mangalore",
-            "quantity": "200 g",
-            "description": "Blend of aromatic Indian spices",
-          },
-          {
-            "name": "Black Pepper",
-            "price": 199,
-            "image": "assets/products/image5.jpg",
-            "shop": "City Super Store",
-            "location": "Bejai, Mangalore",
-            "quantity": "100 g",
-            "description": "Premium whole black pepper",
-          },
-          {
-            "name": "Cumin Seeds",
-            "price": 119,
-            "image": "assets/products/image6.jpg",
-            "shop": "Sri Lakshmi Stores",
-            "location": "Hampankatta, Mangalore",
-            "quantity": "200 g",
-            "description": "Aromatic cumin seeds",
-          },
-        ];
+class _CategoryProductsPageState extends State<CategoryProductsPage> {
+  List<dynamic> products = [];
+  bool isLoading = true;
 
-      // ================= ELECTRONICS =================
-      case "electronic brands& devices":
-        return [
-          {
-            "name": "Bluetooth Headphones",
-            "price": 1499,
-            "image": "assets/products/image1.jpg",
-            "shop": "Digital World",
-            "location": "City Centre Mall, Mangalore",
-            "quantity": "1 unit",
-            "description": "Wireless headphones with deep bass",
-          },
-          {
-            "name": "Wireless Mouse",
-            "price": 599,
-            "image": "assets/products/image2.jpg",
-            "shop": "Tech Zone",
-            "location": "Surathkal, Mangalore",
-            "quantity": "1 unit",
-            "description": "Ergonomic wireless mouse",
-          },
-          {
-            "name": "Power Bank 10000mAh",
-            "price": 1299,
-            "image": "assets/products/image3.jpg",
-            "shop": "Reliance Digital",
-            "location": "Forum Mall, Mangalore",
-            "quantity": "1 unit",
-            "description": "Fast charging power bank",
-          },
-        ];
+  @override
+  void initState() {
+    super.initState();
+    loadProducts();
+  }
 
-      // ================= PHARMACY =================
-      case "pharmacy products":
-        return [
-          {
-            "name": "Paracetamol Tablets",
-            "price": 45,
-            "image": "assets/products/image3.jpg",
-            "shop": "Apollo Pharmacy",
-            "location": "Bejai, Mangalore",
-            "quantity": "10 tablets",
-            "description": "Relief from fever and pain",
-          },
-          {
-            "name": "Vitamin C Tablets",
-            "price": 120,
-            "image": "assets/products/image7.jpg",
-            "shop": "MedPlus",
-            "location": "Surathkal, Mangalore",
-            "quantity": "20 tablets",
-            "description": "Boosts immunity",
-          },
-        ];
+  Future<void> loadProducts() async {
+    setState(() {
+      isLoading = true;
+    });
 
-      // ================= STATIONARY =================
-      case "stationary products":
-        return [
-          {
-            "name": "Notebook Set",
-            "price": 249,
-            "image": "assets/products/image2.jpg",
-            "shop": "Vidya Stationery",
-            "location": "Balmatta, Mangalore",
-            "quantity": "5 books",
-            "description": "High quality ruled notebooks",
-          },
-        ];
-
-      // ================= GENERAL STORES =================
-      case "general stores":
-        return [
-          {
-            "name": "Basmati Rice (5kg)",
-            "price": 549,
-            "image": "assets/products/image8.jpg",
-            "shop": "Sri Lakshmi Stores",
-            "location": "Hampankatta, Mangalore",
-            "quantity": "5 kg",
-            "description": "Premium basmati rice",
-          },
-        ];
-
-      // ================= FOOD & BEVERAGES =================
-      case "food and beverages":
-        return [
-          {
-            "name": "Cold Coffee",
-            "price": 129,
-            "image": "assets/products/image2.jpg",
-            "shop": "Cafe Mocha",
-            "location": "Surathkal, Mangalore",
-            "quantity": "250 ml",
-            "description": "Chilled creamy cold coffee",
-          },
-        ];
-
-      default:
-        return [];
+    try {
+      // First get all categories to find the category ID
+      final allCategories = await UserApiService.getAllCategories();
+      String? categoryId = widget.categoryId;
+      
+      if (categoryId == null) {
+        // Find category ID by name
+        for (var cat in allCategories) {
+          if (cat["name"].toString().toLowerCase() == widget.category.toLowerCase()) {
+            categoryId = cat["_id"]?.toString();
+            break;
+          }
+        }
+      }
+      
+      // Get all products
+      final allProducts = await UserApiService.getAllProducts();
+      
+      // Filter products by category
+      final filteredProducts = allProducts.where((product) {
+        String productCategory = product["category"]?.toString() ?? "";
+        return productCategory == categoryId;
+      }).toList();
+      
+      print("✅ Category: ${widget.category}, Products found: ${filteredProducts.length}");
+      
+      setState(() {
+        products = filteredProducts;
+        isLoading = false;
+      });
+    } catch (e) {
+      print("Error loading category products: $e");
+      setState(() {
+        isLoading = false;
+        products = [];
+      });
     }
+  }
+
+  String getImageUrl(Map<String, dynamic> product) {
+    if (product["images"] != null && (product["images"] as List).isNotEmpty) {
+      String img = product["images"][0].toString();
+      if (img.startsWith('http')) {
+        return img;
+      } else if (img.startsWith('/')) {
+        return "${AppConfig.baseUrl}$img";
+      } else {
+        return "${AppConfig.baseUrl}/uploads/$img";
+      }
+    }
+    return "assets/products/image1.jpg";
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(category)),
-
-      body: GridView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: products.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 14,
-          crossAxisSpacing: 14,
-          childAspectRatio: 0.62,
-        ),
-        itemBuilder: (context, index) {
-          final product = products[index];
-
-          return InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      ProductDetailPage(product: product),
-                ),
-              );
-            },
-            child: _ProductCard(product: product),
-          );
-        },
+      backgroundColor: Colors.grey.shade50,
+      appBar: AppBar(
+        title: Text(widget.category),
+        backgroundColor: Colors.white,
+        elevation: 1,
+        foregroundColor: Colors.black,
       ),
-
-      // ✅ SAME BOTTOM NAV AS HOME PAGE
-      bottomNavigationBar: const AppBottomNavigation(currentIndex: 2),
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : products.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.category, size: 80, color: Colors.grey[400]),
+                      const SizedBox(height: 16),
+                      Text(
+                        "No products found in ${widget.category}",
+                        style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                      ),
+                    ],
+                  ),
+                )
+              : GridView.builder(
+                  padding: const EdgeInsets.all(12),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    childAspectRatio: 0.65,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: products.length,
+                  itemBuilder: (context, index) {
+                    final product = products[index];
+                    return _ProductCard(product: product);
+                  },
+                ),
     );
   }
 }
 
-// ================= PRODUCT CARD =================
-
-class _ProductCard extends StatelessWidget {
+class _ProductCard extends StatefulWidget {
   final Map<String, dynamic> product;
-
   const _ProductCard({required this.product});
 
-  bool _isWishlisted() {
-    return wishlist.any((item) => item["name"] == product["name"]);
+  @override
+  State<_ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<_ProductCard> {
+  bool _isWishlisted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isWishlisted = wishlist.any(
+      (item) => item["_id"] == widget.product["_id"],
+    );
+  }
+
+  String getImageUrl() {
+    if (widget.product["images"] != null && (widget.product["images"] as List).isNotEmpty) {
+      String img = widget.product["images"][0].toString();
+      if (img.startsWith('http')) {
+        return img;
+      } else if (img.startsWith('/')) {
+        return "${AppConfig.baseUrl}$img";
+      } else {
+        return "${AppConfig.baseUrl}/uploads/$img";
+      }
+    }
+    return "assets/products/image1.jpg";
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool isWishlisted = _isWishlisted();
+    final imageUrl = getImageUrl();
+    final isNetworkImage = imageUrl.startsWith('http');
+    final price = widget.product["price"] ?? 0;
+    final finalPrice = widget.product["finalPrice"] ?? price;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 8),
-        ],
-      ),
-      child: Column(
-        children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(16)),
-                child: Image.asset(
-                  product["image"],
-                  height: 120,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              Positioned(
-                top: 6,
-                right: 6,
-                child: IconButton(
-                  icon: Icon(
-                    isWishlisted
-                        ? Icons.favorite
-                        : Icons.favorite_border,
-                    color: isWishlisted ? Colors.red : Colors.white,
-                  ),
-                  onPressed: () {
-                    isWishlisted
-                        ? wishlist.removeWhere(
-                            (i) => i["name"] == product["name"])
-                        : wishlist.add(product);
-                    (context as Element).markNeedsBuild();
-                  },
-                ),
-              ),
-            ],
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ProductDetailPage(
+              product: {
+                ...widget.product,
+                "image": imageUrl,
+              },
+            ),
           ),
-
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black12,
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Product Image
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  child: isNetworkImage
+                      ? Image.network(
+                          imageUrl,
+                          height: 140,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              height: 140,
+                              width: double.infinity,
+                              color: Colors.grey[200],
+                              child: const Icon(Icons.image, size: 40, color: Colors.grey),
+                            );
+                          },
+                        )
+                      : Image.asset(
+                          imageUrl,
+                          height: 140,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              height: 140,
+                              width: double.infinity,
+                              color: Colors.grey[200],
+                              child: const Icon(Icons.image, size: 40, color: Colors.grey),
+                            );
+                          },
+                        ),
+                ),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        if (_isWishlisted) {
+                          wishlist.removeWhere((item) => item["_id"] == widget.product["_id"]);
+                        } else {
+                          wishlist.add(widget.product);
+                        }
+                        _isWishlisted = !_isWishlisted;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        _isWishlisted ? Icons.favorite : Icons.favorite_border,
+                        color: _isWishlisted ? Colors.red : Colors.black54,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ),
+                if (price != finalPrice)
+                  Positioned(
+                    left: 8,
+                    top: 8,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        "${((price - finalPrice) / price * 100).toInt()}% OFF",
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            
+            // Product Details
+            Padding(
+              padding: const EdgeInsets.all(8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    product["name"],
+                    widget.product["name"] ?? "Product",
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    product["shop"],
-                    style: const TextStyle(fontSize: 11, color: Colors.grey),
-                  ),
-                  Text(
-                    product["location"],
-                    style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  Row(
+                    children: [
+                      Text(
+                        "₹$finalPrice",
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: Colors.green,
+                        ),
+                      ),
+                      if (price != finalPrice)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text(
+                            "₹$price",
+                            style: const TextStyle(
+                              decoration: TextDecoration.lineThrough,
+                              fontSize: 11,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    "₹ ${product["price"]}",
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const Spacer(),
                   SizedBox(
                     width: double.infinity,
                     height: 32,
-                    child: OutlinedButton(
-                      onPressed: () {
-                        cart.add({...product, "qty": 1});
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orange,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () async {
+                        final cartProduct = {
+                          "_id": widget.product["_id"],
+                          "name": widget.product["name"],
+                          "price": finalPrice,
+                          "images": widget.product["images"],
+                          "image": imageUrl,
+                          "shopId": widget.product["shopId"],
+                          "shopName": widget.product["shopName"],
+                          "qty": 1,
+                        };
+                        await addToCart(cartProduct, qty: 1);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text("${widget.product["name"]} added to cart"),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
                       },
-                      child: const Text("ADD TO CART"),
+                      child: const Text(
+                        "ADD",
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
